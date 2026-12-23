@@ -31,18 +31,22 @@ jobs:
 
       # Versions are pinned in the manifest repo (not this repo).
       # Bump the cache key manually after a manifest version bump.
+      # NOTE: cache only the heavy checkouts (zephyr/, modules/). Never cache
+      # .west — a restored .west makes `west init` abort, and its manifest
+      # reference would dangle since manifest/ is re-cloned fresh every run.
       - name: Cache west modules
         uses: actions/cache@v4
         with:
-          key: west-v4.5.1-all-1
+          key: west-v4.5.1-all-2
           path: |
-            .west
             zephyr
             modules
 
       - name: West init + update
         run: |
-          west init -m "$MANIFEST_URL"
+          if [ ! -d .west ]; then
+            west init -m "$MANIFEST_URL"
+          fi
           west config update.depth 1
           west update
 
