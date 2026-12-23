@@ -1,0 +1,86 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MANIFEST_URL: https://github.com/Ethanz-cn/zephyr-manifest.git
+    steps:
+      - name: Checkout app (into ./mcxn947_app)
+        uses: actions/checkout@v4
+        with:
+          path: mcxn947_app
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install west
+        run: pip install west
+
+      # Versions are pinned in the manifest repo (not this repo).
+      # Bump the cache key manually after a manifest version bump.
+      - name: Cache west modules
+        uses: actions/cache@v4
+        with:
+          key: west-v4.5.1-all-1
+          path: |
+            .west
+            zephyr
+            modules
+
+      - name: West init + update
+        run: |
+          west init -m "$MANIFEST_URL"
+          west config update.depth 1
+          west update
+
+      - name: Install python deps
+        run: pip install -r zephyr/scripts/requirements.txt
+
+      - name: Cache Zephyr SDK 1.0.1 (arm)
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          key: zephyr-sdk-1.0.1-arm-v2
+          path: ~/zephyr-sdk-1.0.1
+
+      - name: Install Zephyr SDK
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          set -eu
+          base=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1
+          # SDK 1.0 layout: the minimal tarball carries its own zephyr-sdk-1.0.1/
+          # top-level dir -> extract into $HOME, NOT into a pre-created dir
+          # (double nesting breaks the SDK lookup).
+          curl -sSL -o /tmp/minimal.tar.xz "$base/zephyr-sdk-1.0.1_linux-x86_64_minimal.tar.xz"
+          tar -xJf /tmp/minimal.tar.xz -C "$HOME"
+          rm /tmp/minimal.tar.xz
+          # Toolchain tarball has arm-zephyr-eabi/ at its root -> goes under gnu/
+          mkdir -p ~/zephyr-sdk-1.0.1/gnu
+          curl -sSL -o /tmp/arm-toolchain.tar.xz "$base/toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz"
+          tar -xJf /tmp/arm-toolchain.tar.xz -C ~/zephyr-sdk-1.0.1/gnu
+          rm /tmp/arm-toolchain.tar.xz
+
+      - name: Build
+        run: west build -s mcxn947_app
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcxn947_app-${{ github.sha }}
+          path: |
+            build/zephyr/zephyr.elf
+            build/zephyr/zephyr.bin
+          if-no-files-found: error
