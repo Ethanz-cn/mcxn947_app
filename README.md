@@ -27,3 +27,7 @@ On-board Link2 debug probe (CMSIS-DAP):
 ```bash
 west flash
 ```
+
+## Ethernet / UDP testing
+
+See [README_ethernet.md](README_ethernet.md) for the FRDM-MCXN947 Ethernet link, static IP, ping, UDP echo, and troubleshooting steps.

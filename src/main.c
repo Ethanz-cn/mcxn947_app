@@ -1,5 +1,6 @@
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
+#include <zephyr/sys/printk.h>
 
 #define LED0_NODE DT_ALIAS(led0)
 
@@ -27,4 +28,6 @@ int main(void)
 		k_sleep(K_SECONDS(1));
 	}
 #endif
+
+	return 0;
 }

@@ -7,4 +7,4 @@ set(BOARD frdm_mcxn947/mcxn947/cpu0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(mcxn947_app)
 
-target_sources(app PRIVATE src/main.c)
+target_sources(app PRIVATE src/main.c src/ethernet_udp.c)
