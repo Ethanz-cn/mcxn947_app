@@ -1,0 +1,9 @@
+/*
+ * FlexCAN0 as classic CAN at 500 kbit/s.
+ * The board dtsi already enables flexcan0, sets its pinctrl
+ * (CAN0_TXD = PIO1_10, CAN0_RXD = PIO1_11) and selects it as zephyr,canbus.
+ */
+&flexcan0 {
+	bitrate = <500000>;
+	sample-point = <875>;
+};
